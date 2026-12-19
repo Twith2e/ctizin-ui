@@ -117,7 +117,7 @@ async function Election({ params }: { params: PageProps<"/elections/[slug]">["pa
                     <strong className="text-xl">{r.court}</strong>
                     <span className="text-[15px] text-muted">{formatDay(r.decided_on)}</span>
                     <p className="m-0">{r.summary}</p>
-                    <Evidence status={r.status} />
+                    <Evidence status={r.status} citations={r.citations} />
                   </Card>
                 ))}
               </Section>

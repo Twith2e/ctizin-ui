@@ -80,6 +80,7 @@ export interface CourtRuling {
   decided_on: string;
   summary: string;
   status: Status;
+  citations?: Citation[];
 }
 
 export interface Election {
