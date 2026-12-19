@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { HolderLookup } from "@/components/HolderLookup";
 import { LabelsLegend } from "@/components/StatusBadge";
 import { TermCard, TermSummary } from "@/components/TermSummary";
-import { Container, Hero, Note, Section, Skeleton } from "@/components/ui";
+import { Container, Hero, Note, Section, Skeleton, WakingNote } from "@/components/ui";
 import { getElections, getOffice, getOfficeTerms } from "@/lib/data";
 import { staticSlugs } from "@/lib/params";
 import { getHolderToday } from "@/lib/live";
@@ -86,7 +86,8 @@ async function Office({ params }: { params: PageProps<"/offices/[slug]">["params
 }
 
 async function Today({ slug }: { slug: string }) {
-  const { term } = await getHolderToday(slug);
+  const { term, waking } = await getHolderToday(slug);
+  if (waking) return <WakingNote />;
   return term ? (
     <TermSummary term={term} />
   ) : (

@@ -5,7 +5,7 @@ import { Evidence } from "@/components/Citations";
 import { SearchBox } from "@/components/SearchBox";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermSummary } from "@/components/TermSummary";
-import { ButtonLink, Container, Hero, Note, Section, Skeleton } from "@/components/ui";
+import { ButtonLink, Container, Hero, Note, Section, Skeleton, WakingNote } from "@/components/ui";
 import { getElections } from "@/lib/data";
 import { daysUntil, formatDay } from "@/lib/format";
 import { getHolderToday } from "@/lib/live";
@@ -97,7 +97,8 @@ async function NextVoteCard() {
 
 // SSR: reads the clock, so it renders on every request.
 async function HolderToday() {
-  const { term } = await getHolderToday(OFFICE);
+  const { term, waking } = await getHolderToday(OFFICE);
+  if (waking) return <WakingNote />;
   if (!term) {
     return <Note>No published record for today yet. It will appear once the record has a supporting source.</Note>;
   }

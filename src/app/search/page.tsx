@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SearchBox } from "@/components/SearchBox";
-import { Container, Hero, Note, Section, Skeleton } from "@/components/ui";
+import { Container, Hero, Note, Section, Skeleton, WakingNote } from "@/components/ui";
 import { formatDay } from "@/lib/format";
+import { ApiError } from "@/lib/api";
 import { search, searchable } from "@/lib/live";
 
 export const metadata: Metadata = { title: "Search" };
@@ -31,7 +32,15 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 async function Results({ searchParams }: { searchParams: PageProps<"/search">["searchParams"] }) {
   const raw = (await searchParams).q;
   const q = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
-  const results = await search(q);
+  let results: Awaited<ReturnType<typeof search>> = null;
+  let waking = false;
+  try {
+    results = await search(q);
+  } catch (err) {
+    // The API did not answer in time (it may be waking from sleep).
+    if (!(err instanceof ApiError && err.status === 503)) throw err;
+    waking = true;
+  }
 
   return (
     <>
@@ -43,6 +52,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
         {q === "" ? (
           <Section title="What are you looking for?">
             <Note>Type a name, an office or a year. Only records that have a supporting source are searched.</Note>
+          </Section>
+        ) : waking ? (
+          <Section title="Search is waking up">
+            <WakingNote />
           </Section>
         ) : !searchable(q) || !results ? (
           <Section title="Too short to search">

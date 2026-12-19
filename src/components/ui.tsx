@@ -113,6 +113,13 @@ export function Tag({ children, dashed = false }: { children: ReactNode; dashed?
   );
 }
 
+/** Shown when the API did not answer in time, usually because it is waking from sleep. */
+export function WakingNote() {
+  return (
+    <Note>The archive is waking up and did not answer in time. Reload this page in a minute.</Note>
+  );
+}
+
 export function Note({ children }: { children: ReactNode }) {
   return (
     <p className="m-0 rounded-xl border border-dashed border-strong p-4 text-[15px] text-muted">{children}</p>

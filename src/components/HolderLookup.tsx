@@ -44,7 +44,7 @@ export function HolderLookup({ officeSlug, officeName }: { officeSlug: string; o
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        done({ kind: "error", message: err instanceof Error ? err.message : "Request failed" });
+        done({ kind: "error", message: "The archive did not answer. It may be waking up, so try again in a minute." });
       });
 
     return () => ctl.abort();

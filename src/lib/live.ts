@@ -1,14 +1,22 @@
 // Uncached reads: SSR. "Today" changes, so these run per request and must be
 // rendered inside <Suspense>.
 import { connection } from "next/server";
-import { apiGet } from "./api";
+import { ApiError, apiGet } from "./api";
 import type { SearchResults, Term } from "./types";
 
-export async function getHolderToday(officeSlug: string): Promise<{ on: string; term: Term | null }> {
+export async function getHolderToday(
+  officeSlug: string,
+): Promise<{ on: string; term: Term | null; waking: boolean }> {
   await connection(); // opt out of prerendering before reading the clock
   const on = new Date().toISOString().slice(0, 10);
-  const term = await apiGet<Term>(`/offices/${encodeURIComponent(officeSlug)}/holder?on=${on}`);
-  return { on, term };
+  try {
+    const term = await apiGet<Term>(`/offices/${encodeURIComponent(officeSlug)}/holder?on=${on}`);
+    return { on, term, waking: false };
+  } catch (err) {
+    // Not answering in time: say so on the page instead of failing it.
+    if (err instanceof ApiError && err.status === 503) return { on, term: null, waking: true };
+    throw err;
+  }
 }
 
 /** The API wants at least two letters or digits. Checking here saves a round trip that would only say no. */
