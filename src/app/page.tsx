@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Evidence } from "@/components/Citations";
+import { SearchBox } from "@/components/SearchBox";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermSummary } from "@/components/TermSummary";
 import { ButtonLink, Container, Hero, Note, Section, Skeleton } from "@/components/ui";
@@ -23,6 +24,7 @@ export default function Home() {
             <p className="m-0 max-w-[520px] text-deepmuted md:text-xl">
               Every office holder and election, with the source behind each fact and how sure we are of it.
             </p>
+            <SearchBox dark />
             <Suspense fallback={null}>
               <Countdown />
             </Suspense>

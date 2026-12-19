@@ -119,6 +119,13 @@ export interface Profile {
   candidacies: PersonCandidacy[];
 }
 
+export interface SearchResults {
+  query: string;
+  people: { slug: string; full_name: string; matched_name?: string }[];
+  offices: { slug: string; name: string; level: "federal" | "state" | "local" }[];
+  elections: { slug: string; office_name: string; cycle: number; held_on: string; election_status: Election["election_status"] }[];
+}
+
 export interface ApiEnvelope<T> {
   status: "success" | "error";
   data?: T;
