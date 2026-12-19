@@ -1,0 +1,125 @@
+// Mirrors the JSON the Go API returns (internal/domain).
+
+export type Status = "verified" | "corroborated" | "unverified" | "disputed";
+export type Precision = "day" | "month" | "year" | "unknown";
+
+export interface PartialDate {
+  date?: string; // YYYY-MM-DD; first day of the period for month or year
+  precision: Precision;
+}
+
+export interface Source {
+  slug: string;
+  title: string;
+  publisher: string;
+  kind: "primary" | "secondary" | "news" | "reference";
+  url?: string;
+  published_on?: string;
+  retrieved_on: string;
+}
+
+export interface Citation {
+  source: Source;
+  stance: "supports" | "contradicts";
+  locator?: string;
+  resolution?: string;
+}
+
+export interface Person {
+  slug: string;
+  full_name: string;
+  sort_name: string;
+  gender?: string;
+  birth_date?: PartialDate;
+  death_date?: PartialDate;
+}
+
+export interface Party {
+  slug: string;
+  name: string;
+  acronym: string;
+}
+
+export interface Office {
+  slug: string;
+  name: string;
+  type: { slug: string; name: string; level: "federal" | "state" | "local"; description?: string };
+}
+
+export interface Term {
+  slug: string;
+  person: Person;
+  office: Office;
+  party?: Party;
+  title: string;
+  capacity: "substantive" | "acting";
+  start: PartialDate;
+  end?: PartialDate; // absent while serving
+  how_selected: string;
+  how_ended?: string;
+  election?: string; // slug of the election that produced this term
+  status: Status;
+  citations?: Citation[];
+}
+
+export interface Candidacy {
+  slug: string;
+  person: Person;
+  party?: Party;
+  running_mate?: Person;
+  ballot_status: string;
+  votes?: number;
+  outcome: "pending" | "won" | "lost" | "won_overturned" | "won_by_court" | "unknown";
+  status: Status;
+  citations?: Citation[];
+}
+
+export interface CourtRuling {
+  slug: string;
+  court: string;
+  decided_on: string;
+  summary: string;
+  status: Status;
+}
+
+export interface Election {
+  slug: string;
+  office: Office;
+  held_on: string;
+  cycle: number;
+  kind: string;
+  election_status: "scheduled" | "held" | "postponed" | "annulled" | "nullified_by_court";
+  registered?: number;
+  accredited?: number;
+  valid_votes?: number;
+  rejected_votes?: number;
+  status: Status;
+  candidacies?: Candidacy[];
+  rulings?: CourtRuling[];
+  citations?: Citation[];
+}
+
+export interface PersonCandidacy {
+  slug: string;
+  election: string;
+  office: Office;
+  cycle: number;
+  held_on: string;
+  party?: Party;
+  votes?: number;
+  outcome: Candidacy["outcome"];
+  status: Status;
+  citations?: Citation[];
+}
+
+export interface Profile {
+  person: Person;
+  terms: Term[];
+  candidacies: PersonCandidacy[];
+}
+
+export interface ApiEnvelope<T> {
+  status: "success" | "error";
+  data?: T;
+  error?: { code: string; message: string };
+}
