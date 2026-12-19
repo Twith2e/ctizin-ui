@@ -7,14 +7,15 @@ import { LabelsLegend } from "@/components/StatusBadge";
 import { TermSummary } from "@/components/TermSummary";
 import { Avatar, Card, Container, Hero, Note, Section, Skeleton } from "@/components/ui";
 import { getElection, getElections, getProfile } from "@/lib/data";
+import { staticSlugs } from "@/lib/params";
 import { formatDay, formatNumber, formatPartial, words } from "@/lib/format";
 
 // ISR: people who appear in a known election are prerendered; others render on demand.
-export async function generateStaticParams() {
-  const elections = await Promise.all((await getElections()).map((e) => getElection(e.slug)));
-  const slugs = new Set<string>();
-  for (const e of elections) for (const c of e?.candidacies ?? []) slugs.add(c.person.slug);
-  return [...slugs].map((slug) => ({ slug }));
+export function generateStaticParams() {
+  return staticSlugs(async () => {
+    const elections = await Promise.all((await getElections()).map((e) => getElection(e.slug)));
+    return elections.flatMap((e) => e?.candidacies?.map((c) => c.person.slug) ?? []);
+  });
 }
 
 export async function generateMetadata({ params }: PageProps<"/people/[slug]">): Promise<Metadata> {

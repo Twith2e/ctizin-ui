@@ -7,12 +7,12 @@ import { Evidence, SourceDocuments } from "@/components/Citations";
 import { LabelsLegend } from "@/components/StatusBadge";
 import { Avatar, Card, Container, Hero, Note, Section, Skeleton, Tag } from "@/components/ui";
 import { getElection, getElections } from "@/lib/data";
+import { staticSlugs } from "@/lib/params";
 import { daysUntil, formatDay, formatNumber, percent, words } from "@/lib/format";
 import type { Candidacy, Election as ElectionT } from "@/lib/types";
 
-export async function generateStaticParams() {
-  const elections = await getElections();
-  return elections.map((e) => ({ slug: e.slug }));
+export function generateStaticParams() {
+  return staticSlugs(async () => (await getElections()).map((e) => e.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/elections/[slug]">): Promise<Metadata> {

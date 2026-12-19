@@ -6,11 +6,11 @@ import { LabelsLegend } from "@/components/StatusBadge";
 import { TermCard, TermSummary } from "@/components/TermSummary";
 import { Container, Hero, Note, Section, Skeleton } from "@/components/ui";
 import { getElections, getOffice, getOfficeTerms } from "@/lib/data";
+import { staticSlugs } from "@/lib/params";
 import { getHolderToday } from "@/lib/live";
 
-export async function generateStaticParams() {
-  const slugs = new Set((await getElections()).map((e) => e.office.slug));
-  return [...slugs].map((slug) => ({ slug }));
+export function generateStaticParams() {
+  return staticSlugs(async () => (await getElections()).map((e) => e.office.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/offices/[slug]">): Promise<Metadata> {

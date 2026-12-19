@@ -28,3 +28,15 @@ export async function apiGet<T>(path: string): Promise<T | null> {
   }
   return body.data;
 }
+
+/** True when the API answers its health check. Used to fail a build early with a clear reason. */
+export async function apiReachable(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(5000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export const API_BASE = API_URL;
