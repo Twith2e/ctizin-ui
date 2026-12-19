@@ -14,35 +14,41 @@ const PRESETS = [
   { label: "2021", date: "2021-06-01" },
 ];
 
-type State =
-  | { kind: "loading" }
-  | { kind: "found"; term: Term }
-  | { kind: "none" }
-  | { kind: "error"; message: string };
+type Answer = { kind: "found"; term: Term } | { kind: "none" } | { kind: "error"; message: string };
+
+// Each answer remembers which request it belongs to. "Loading" is derived:
+// the latest answer is for a different office or date than the one shown.
+type Result = { key: string; answer: Answer };
 
 export function HolderLookup({ officeSlug, officeName }: { officeSlug: string; officeName: string }) {
   const [date, setDate] = useState("2012-01-01");
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [result, setResult] = useState<Result | null>(null);
+
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const key = `${officeSlug}@${date}`;
+  // While the date input holds a half-typed value, keep showing the last answer.
+  const state: Answer | { kind: "loading" } =
+    result && (result.key === key || !valid) ? result.answer : { kind: "loading" };
 
   useEffect(() => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (!valid) return;
     const ctl = new AbortController();
-    setState({ kind: "loading" });
+    const done = (answer: Answer) => setResult({ key, answer });
 
     fetch(`/api/v1/offices/${encodeURIComponent(officeSlug)}/holder?on=${date}`, { signal: ctl.signal })
       .then(async (res) => {
-        if (res.status === 404) return setState({ kind: "none" });
+        if (res.status === 404) return done({ kind: "none" });
         const body = (await res.json()) as ApiEnvelope<Term>;
         if (!res.ok || !body.data) throw new Error(body.error?.message ?? "Request failed");
-        setState({ kind: "found", term: body.data });
+        done({ kind: "found", term: body.data });
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setState({ kind: "error", message: err instanceof Error ? err.message : "Request failed" });
+        done({ kind: "error", message: err instanceof Error ? err.message : "Request failed" });
       });
 
     return () => ctl.abort();
-  }, [date, officeSlug]);
+  }, [date, officeSlug, key, valid]);
 
   return (
     <Card>
