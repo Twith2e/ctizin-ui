@@ -60,6 +60,8 @@ export interface Term {
   election?: string; // slug of the election that produced this term
   status: Status;
   citations?: Citation[];
+  /** Only on a holder lookup: the acting holder serving alongside this substantive one. */
+  acting?: Term;
 }
 
 export interface Candidacy {

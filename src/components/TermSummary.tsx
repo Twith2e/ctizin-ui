@@ -6,6 +6,7 @@ import { Avatar, Card } from "./ui";
 
 /** One person's term in office. Safe to use from client components. */
 export function TermSummary({ term, showCitations = true }: { term: Term; showCitations?: boolean }) {
+  const acting = term.acting;
   return (
     <Card>
       <div className="flex items-center gap-3.5">
@@ -34,6 +35,18 @@ export function TermSummary({ term, showCitations = true }: { term: Term; showCi
         </Link>
       )}
       {showCitations && <Evidence status={term.status} citations={term.citations} />}
+      {acting && (
+        <div className="flex flex-col gap-1 rounded-xl border-2 border-dashed border-strong p-3.5">
+          <span className="text-[15px] text-muted">Acting {acting.office.name} at the time</span>
+          <Link href={`/people/${acting.person.slug}`} className="text-lg font-bold">
+            {acting.person.full_name}
+          </Link>
+          <span className="text-[15px] text-muted">
+            Since {formatPartial(acting.start)} · {words(acting.how_selected)}
+          </span>
+          {showCitations && <Evidence status={acting.status} citations={acting.citations} />}
+        </div>
+      )}
     </Card>
   );
 }
