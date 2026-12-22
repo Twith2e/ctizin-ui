@@ -40,9 +40,18 @@ export interface Party {
   acronym: string;
 }
 
+/** The state, or the country for federal offices. Used to group lists. */
+export interface Place {
+  slug: string;
+  name: string;
+  kind: string;
+}
+
 export interface Office {
   slug: string;
   name: string;
+  /** Empty on offices embedded in terms and profiles; set on the office and election endpoints. */
+  place?: Place;
   type: { slug: string; name: string; level: "federal" | "state" | "local"; description?: string };
 }
 

@@ -10,7 +10,7 @@ import { getElections } from "@/lib/data";
 import { daysUntil, formatDay } from "@/lib/format";
 import { getHolderToday } from "@/lib/live";
 
-const OFFICE = "governor-lagos";
+const OFFICE = "president-nigeria";
 
 export default function Home() {
   return (
@@ -37,11 +37,12 @@ export default function Home() {
 
       <Container>
         <div className="flex flex-wrap items-start gap-x-8">
-          <Section title="Who governs Lagos today" hint="Looked up fresh on every visit" className="min-w-0 flex-[1_1_320px]">
+          <Section title="Who is President today" hint="Looked up fresh on every visit" className="min-w-0 flex-[1_1_320px]">
             <Suspense fallback={<Skeleton />}>
               <HolderToday />
             </Suspense>
-            <ButtonLink href={`/offices/${OFFICE}`}>Every governor, and any date</ButtonLink>
+            <ButtonLink href={`/offices/${OFFICE}`}>Every president, and any date</ButtonLink>
+            <ButtonLink href="/offices">Governors, by state</ButtonLink>
           </Section>
 
           <Section title="Elections on record" hint="Newest first" className="min-w-0 flex-[2_1_480px]">
@@ -57,7 +58,10 @@ export default function Home() {
 }
 
 async function nextScheduled() {
-  return (await getElections()).filter((e) => e.election_status === "scheduled").at(-1);
+  // The soonest scheduled election, whatever order the API returns them in.
+  return (await getElections())
+    .filter((e) => e.election_status === "scheduled")
+    .sort((a, b) => a.held_on.localeCompare(b.held_on))[0];
 }
 
 // SSR: reads the clock, so it renders per request inside its Suspense boundary.

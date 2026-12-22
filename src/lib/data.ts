@@ -20,6 +20,12 @@ export async function getElection(slug: string): Promise<Election | null> {
   return apiGet<Election>(`/elections/${encodeURIComponent(slug)}`);
 }
 
+export async function getOffices(): Promise<Office[]> {
+  cacheLife("days");
+  cacheTag("offices");
+  return (await apiGet<Office[]>("/offices")) ?? [];
+}
+
 export async function getOffice(slug: string): Promise<Office | null> {
   cacheLife("days");
   cacheTag("offices");
