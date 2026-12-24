@@ -1,55 +1,228 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
+import { Eyebrow, KindIcon, type Kind } from "./entity";
 
-// Sizes and spacing follow the Atlas (direction B) desktop artboards: a 1120px
-// column with 40px side padding, 30px section titles, 20px-radius cards.
-// Below the md breakpoint they fall back to the phone artboards.
+// Layout and spacing. One scale for every page:
+// - Container: a 1200px column, 20px side padding on phones, 32px on tablets, 40px on desktop.
+// - Hero: 32/40px above and below on phones, 48/56px on desktop.
+// - PageBody: 40px (56px desktop) under the hero, 48px (64px desktop) between
+//   sections, 24px between sidebar blocks. Sections carry no padding of their
+//   own, so nothing doubles up.
+// - Cards: 20px inside (24px desktop), 20px corners.
 
 /** The centred page column. */
 export function Container({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`mx-auto w-full max-w-[1120px] px-5 md:px-10 ${className}`}>{children}</div>;
+  return <div className={`mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-10 ${className}`}>{children}</div>;
 }
 
-/** The dark band under the header that opens every page. */
+/** The glow and dot grid behind every dark band. */
+function Backdrop({ watermark }: { watermark?: ReactNode }) {
+  return (
+    <>
+      <div aria-hidden className="hero-texture pointer-events-none absolute inset-0" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_90%_at_90%_-10%,rgb(242_184_75/0.18),transparent_60%)]"
+      />
+      {watermark && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-6 right-[-2%] select-none text-[150px] font-bold leading-none tracking-tighter text-white/[0.045] md:-bottom-12 md:text-[280px]"
+        >
+          {watermark}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The dark band under the header, for pages that lay out their own hero (home). */
 export function Hero({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className="rounded-b-[28px] bg-deep text-ondeep md:rounded-b-[40px]">
-      <Container className={`pb-7 pt-8 md:py-12 ${className}`}>{children}</Container>
+    <div className="relative overflow-hidden bg-deep text-ondeep">
+      <Backdrop />
+      <Container className={`relative pb-10 pt-8 md:pb-14 md:pt-12 ${className}`}>{children}</Container>
     </div>
   );
 }
 
-export function SectionTitle({ title, hint, as: H = "h2" }: { title: string; hint?: string; as?: "h1" | "h2" }) {
+export interface Crumb {
+  href: string;
+  label: string;
+}
+
+export interface Stat {
+  value: ReactNode;
+  label: string;
+  /** An anchor on the page (#career) or another page. */
+  href?: string;
+}
+
+/**
+ * The page header every record page shares: where you are (crumbs), what this
+ * is (eyebrow, title, one line of context), an optional panel on the right,
+ * and a strip of numbers. Each number can jump to the section it counts.
+ */
+export function PageHero({
+  kind,
+  eyebrow,
+  crumbs = [],
+  title,
+  sub,
+  lead,
+  aside,
+  stats = [],
+  watermark,
+  children,
+}: {
+  children?: ReactNode;
+  kind?: Kind;
+  eyebrow?: ReactNode;
+  crumbs?: Crumb[];
+  title: ReactNode;
+  sub?: ReactNode;
+  lead?: ReactNode;
+  aside?: ReactNode;
+  stats?: (Stat | false | null | undefined)[];
+  watermark?: ReactNode;
+}) {
+  const shown = stats.filter(Boolean) as Stat[];
+  return (
+    <div className="relative overflow-hidden bg-deep text-ondeep">
+      <Backdrop watermark={watermark} />
+      <Container className="relative">
+        {crumbs.length > 0 && (
+          <nav aria-label="Breadcrumb" className="pt-5 md:pt-6">
+            <ol className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-1 p-0 text-[15px]">
+              {crumbs.map((c, i) => (
+                <li key={c.href} className="flex items-center gap-1.5">
+                  {i > 0 && (
+                    <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-deepmuted/60">
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  )}
+                  <Link href={c.href} className="text-deepmuted no-underline hover:text-ondeep hover:underline">
+                    {c.label}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <div
+          className={`grid items-center gap-x-12 gap-y-7 pb-8 md:pb-12 ${crumbs.length ? "pt-6 md:pt-9" : "pt-8 md:pt-12"} ${aside ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]" : ""}`}
+        >
+          <div className="flex min-w-0 items-center gap-4 md:gap-6">
+            {lead}
+            <div className="flex min-w-0 flex-col gap-2 md:gap-3">
+              {kind && <Eyebrow kind={kind} className="text-spark">{eyebrow}</Eyebrow>}
+              <h1 className="m-0 text-[34px] leading-[1.1] text-balance md:text-[52px] md:leading-[1.05]">{title}</h1>
+              {sub && <p className="m-0 max-w-[60ch] text-deepmuted md:text-xl">{sub}</p>}
+              {children && <div className="pt-2">{children}</div>}
+            </div>
+          </div>
+          {aside && <div className="min-w-0">{aside}</div>}
+        </div>
+      </Container>
+      {shown.length > 0 && (
+        <div className="relative border-t border-white/10">
+          <Container>
+            <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 py-5 sm:flex sm:flex-wrap sm:gap-x-12 md:py-6">
+              {shown.map((s) => {
+                const body = (
+                  <>
+                    <dt className="text-[13px] font-bold uppercase tracking-[0.08em] text-deepmuted">{s.label}</dt>
+                    <dd className="m-0 text-[28px] font-bold leading-none text-spark md:text-[34px]">{s.value}</dd>
+                  </>
+                );
+                return s.href ? (
+                  <Link
+                    key={s.label}
+                    href={s.href}
+                    className="group flex flex-col-reverse gap-1.5 text-ondeep no-underline hover:text-ondeep"
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div key={s.label} className="flex flex-col-reverse gap-1.5">
+                    {body}
+                  </div>
+                );
+              })}
+            </dl>
+          </Container>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A big faint icon for a hero's corner. */
+export function KindMark({ kind }: { kind: Kind }) {
+  return <KindIcon kind={kind} size={260} className="relative -right-6 top-6 md:size-[360px]" />;
+}
+
+/**
+ * Everything under the hero: the main column and, when given, a sidebar. The
+ * sidebar sits under the content on phones and tablets, to the right on wide
+ * screens. Owns all the vertical spacing.
+ */
+export function PageBody({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <Container className="pb-16 pt-10 md:pb-24 md:pt-14">
+      <div className={`grid gap-x-14 gap-y-12 ${aside ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
+        <div className="flex min-w-0 flex-col gap-12 md:gap-16">{children}</div>
+        {aside && <aside className="flex min-w-0 flex-col gap-6">{aside}</aside>}
+      </div>
+    </Container>
+  );
+}
+
+export function SectionTitle({
+  title,
+  hint,
+  as: H = "h2",
+  small = false,
+}: {
+  title: string;
+  hint?: string;
+  as?: "h1" | "h2";
+  small?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <H className="m-0 text-2xl leading-tight md:text-[30px] md:leading-[1.15]">{title}</H>
-      {hint && <span className="text-muted">{hint}</span>}
+      <H className={`m-0 leading-tight ${small ? "text-xl" : "text-2xl md:text-[30px] md:leading-[1.15]"}`}>{title}</H>
+      {hint && <span className={`text-muted ${small ? "text-[15px]" : ""}`}>{hint}</span>}
     </div>
   );
 }
 
 export function Section({
+  id,
   title,
   hint,
+  small = false,
   children,
   className = "",
 }: {
+  id?: string;
   title: string;
   hint?: string;
+  small?: boolean;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section className={`flex flex-col gap-4 pt-8 md:gap-5 md:pt-14 ${className}`}>
-      <SectionTitle title={title} hint={hint} />
+    <section id={id} className={`flex scroll-mt-36 flex-col ${small ? "gap-3.5" : "gap-5"} ${className}`}>
+      <SectionTitle title={title} hint={hint} small={small} />
       {children}
     </section>
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <div className={`flex flex-col gap-3 rounded-[20px] border border-line bg-surface p-[18px] ${className}`}>
+    <div id={id} className={`flex flex-col gap-3 rounded-[20px] border border-line bg-surface p-5 text-ink md:p-6 ${className}`}>
       {children}
     </div>
   );
@@ -59,6 +232,7 @@ const AVATAR = {
   sm: "size-12 text-[17px]",
   md: "size-16 text-[23px]",
   lg: "size-[72px] text-[25px]",
+  xl: "size-20 text-[28px] md:size-28 md:text-[38px]",
 };
 
 export function Avatar({ name, size = "lg" }: { name: string; size?: keyof typeof AVATAR }) {
@@ -128,10 +302,61 @@ export function Note({ children }: { children: ReactNode }) {
 
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div aria-busy className="flex animate-pulse flex-col gap-3 rounded-[20px] border border-line bg-surface p-[18px]">
+    <div aria-busy className="flex animate-pulse flex-col gap-3 rounded-[20px] border border-line bg-surface p-5 md:p-6">
       {Array.from({ length: lines }, (_, i) => (
         <div key={i} className="h-4 rounded bg-line" style={{ width: `${90 - i * 18}%` }} />
       ))}
     </div>
+  );
+}
+
+/** A vertical line of events, oldest at the top unless the caller says otherwise. */
+export function Timeline({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <ol
+      aria-label={label}
+      className="relative m-0 flex list-none flex-col gap-6 p-0 before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-0.5 before:bg-line"
+    >
+      {children}
+    </ol>
+  );
+}
+
+const DOT = {
+  // Held an office by election: solid.
+  held: "border-accent bg-accent",
+  // Ran for something: an outline.
+  ran: "border-accent bg-surface",
+  // Acting, appointed or not elected: dashed, like the dashed cards.
+  other: "border-dashed border-strong bg-bg",
+};
+
+export function TimelineItem({
+  when,
+  dot = "held",
+  children,
+}: {
+  when: ReactNode;
+  dot?: keyof typeof DOT;
+  children: ReactNode;
+}) {
+  return (
+    <li className="relative pl-10">
+      <span aria-hidden className={`absolute left-0 top-0.5 size-6 rounded-full border-[3px] ${DOT[dot]}`} />
+      <span className="text-[15px] font-bold text-muted">{when}</span>
+      <div className="mt-2">{children}</div>
+    </li>
+  );
+}
+
+/**
+ * Wraps a page so it fades up into place when a link opens it. Layouts persist
+ * across navigations, so this has to sit in each page, not in the layout.
+ */
+export function Page({ children }: { children: ReactNode }) {
+  return (
+    <ViewTransition enter="page" exit="page" default="none">
+      <div>{children}</div>
+    </ViewTransition>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Container, Hero, Note } from "@/components/ui";
+import { EntityCard } from "@/components/entity";
+import { KindMark, Note, Page, PageBody, PageHero } from "@/components/ui";
 import { getOffices } from "@/lib/data";
 import { groupByPlace } from "@/lib/group";
 
@@ -8,40 +8,46 @@ export const metadata: Metadata = { title: "Offices" };
 
 // ISR: the list comes from a cached read (see lib/data.ts).
 export default async function OfficesPage() {
-  const groups = groupByPlace(await getOffices(), (o) => o);
+  const offices = await getOffices();
+  const groups = groupByPlace(offices, (o) => o);
   return (
-    <>
-      <Hero>
-        <div className="flex flex-col gap-2">
-          <h1 className="m-0 text-4xl leading-[1.12] md:text-[52px] md:leading-[1.1]">Offices</h1>
-          <span className="text-deepmuted md:text-xl">By state. Open an office to see everyone who held it, and who held it on any date.</span>
-        </div>
-      </Hero>
-      <Container className="pt-8 md:pt-14">
+    <Page>
+      <PageHero
+        kind="office"
+        eyebrow="The archive"
+        title="Offices"
+        sub="Grouped by state. Open an office to see everyone who has held it, and who held it on any date."
+        stats={[
+          { value: offices.length, label: offices.length === 1 ? "Office" : "Offices" },
+          { value: groups.length, label: groups.length === 1 ? "Place" : "Places" },
+        ]}
+        watermark={<KindMark kind="office" />}
+      />
+      <PageBody>
         {groups.length === 0 && <Note>No offices published yet.</Note>}
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-12">
           {groups.map((g) => (
             <section key={g.slug} aria-labelledby={`place-${g.slug}`} className="flex flex-col gap-3">
-              <h2 id={`place-${g.slug}`} className="m-0 text-2xl">
+              <h2 id={`place-${g.slug}`} className="m-0 scroll-mt-36 text-2xl">
                 {g.title}
               </h2>
-              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-4 p-0">
+              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-4 p-0">
                 {g.items.map((o) => (
                   <li key={o.slug}>
-                    <Link
+                    <EntityCard
+                      kind="office"
                       href={`/offices/${o.slug}`}
-                      className="flex h-full flex-col gap-2 rounded-[20px] border border-line bg-surface p-[18px] text-ink no-underline hover:border-strong"
-                    >
-                      <strong className="text-xl">{o.name}</strong>
-                      <span className="text-[15px] capitalize text-muted">{o.type.level} office</span>
-                    </Link>
+                      title={o.name}
+                      eyebrow={`${o.type.level === "federal" ? "Federal" : "State"} office`}
+                      meta={o.type.description}
+                    />
                   </li>
                 ))}
               </ul>
             </section>
           ))}
         </div>
-      </Container>
-    </>
+      </PageBody>
+    </Page>
   );
 }

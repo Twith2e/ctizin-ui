@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ElectionBrowser } from "@/components/ElectionBrowser";
-import { Container, Hero } from "@/components/ui";
+import { KindMark, Page, PageBody, PageHero } from "@/components/ui";
 import { getElections } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Elections" };
@@ -8,17 +8,27 @@ export const metadata: Metadata = { title: "Elections" };
 // ISR: the list comes from a cached read (see lib/data.ts); the filter is CSR.
 export default async function ElectionsPage() {
   const elections = await getElections();
+  const upcoming = elections.filter((e) => e.election_status === "scheduled").length;
+  const held = elections.length - upcoming;
+  const places = new Set(elections.map((e) => e.office.place?.slug ?? "")).size;
   return (
-    <>
-      <Hero>
-        <div className="flex flex-col gap-2">
-          <h1 className="m-0 text-4xl leading-[1.12] md:text-[52px] md:leading-[1.1]">Elections</h1>
-          <span className="text-deepmuted md:text-xl">Newest first. Open one to see candidates, results and sources.</span>
-        </div>
-      </Hero>
-      <Container className="pt-8 md:pt-14">
+    <Page>
+      <PageHero
+        kind="election"
+        eyebrow="The archive"
+        title="Elections"
+        sub="Every race on record, newest first. Open one to see who ran, how they did and the documents behind it."
+        stats={[
+          { value: elections.length, label: "On record" },
+          { value: held, label: "Held" },
+          upcoming > 0 && { value: upcoming, label: "Coming up" },
+          { value: places, label: places === 1 ? "Place" : "Places" },
+        ]}
+        watermark={<KindMark kind="election" />}
+      />
+      <PageBody>
         <ElectionBrowser elections={elections} />
-      </Container>
-    </>
+      </PageBody>
+    </Page>
   );
 }

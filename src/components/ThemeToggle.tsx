@@ -16,7 +16,7 @@ export function ThemeToggle() {
       type="button"
       onClick={flip}
       aria-label="Switch light or dark mode"
-      className="flex size-12 cursor-pointer items-center justify-center rounded-xl border border-line bg-transparent text-ink"
+      className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl border border-line bg-transparent text-ink hover:border-strong"
     >
       <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="8" />

@@ -63,6 +63,11 @@
   --font-sans: var(--font-atkinson), Verdana, sans-serif;
 }
 
+html {
+  /* Keep room for the scrollbar so locking scroll (open menus) does not shift the page. */
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -78,9 +83,13 @@ body {
   }
 }
 
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* In the base layer so a component can move the ring somewhere better (the
+   search field draws it on the whole pill, not the bare input inside). */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 /* In the base layer so Tailwind colour utilities on links (buttons, nav) win. */
@@ -99,4 +108,47 @@ summary {
 }
 summary::-webkit-details-marker {
   display: none;
+}
+
+/* A faint dot grid on the dark bands: texture without noise. */
+.hero-texture {
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* The trail scrolls sideways on small screens; keep it tidy. */
+.trail-scroll {
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+.trail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Page changes: the old page fades quickly, the new one rises in. The header
+   (and its trail) is named separately so it stays put. */
+::view-transition-old(.page) {
+  animation: 120ms ease-out both page-out;
+}
+::view-transition-new(.page) {
+  animation: 220ms ease-out 60ms both page-in;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

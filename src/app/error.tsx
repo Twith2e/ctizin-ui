@@ -1,20 +1,21 @@
 "use client";
 
-import { Container, Note, Section } from "@/components/ui";
+import { Note, PageBody, PageHero } from "@/components/ui";
 
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (
-    <Container>
-    <Section title="Something went wrong" hint="The archive could not be reached.">
-      <Note>Try again in a moment.</Note>
-      <button
-        type="button"
-        onClick={reset}
-        className="min-h-14 cursor-pointer rounded-xl bg-accent px-7 font-bold text-onaccent md:self-start"
-      >
-        Try again
-      </button>
-    </Section>
-    </Container>
+    <>
+      <PageHero title="Something went wrong" sub="The archive could not be reached. It may be waking up." />
+      <PageBody>
+        <Note>Try again in a moment.</Note>
+        <button
+          type="button"
+          onClick={reset}
+          className="min-h-14 cursor-pointer self-start rounded-xl border-0 bg-accent px-7 font-bold text-onaccent"
+        >
+          Try again
+        </button>
+      </PageBody>
+    </>
   );
 }

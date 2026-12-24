@@ -1,11 +1,15 @@
-import { ButtonLink, Container, Section } from "@/components/ui";
+import { ButtonLink, Page, PageBody, PageHero } from "@/components/ui";
+import { SearchBox } from "@/components/SearchBox";
 
 export default function NotFound() {
   return (
-    <Container>
-      <Section title="Not found" hint="That page is not in the archive.">
-      <ButtonLink href="/elections">Browse elections</ButtonLink>
-      </Section>
-    </Container>
+    <Page>
+      <PageHero kind="search" eyebrow="Not found" title="That page is not in the archive." sub="It may have moved, or the record is not published yet. Try a search, or start from the elections.">
+        <SearchBox id="nf-q" dark />
+      </PageHero>
+      <PageBody>
+        <ButtonLink href="/elections">Browse elections</ButtonLink>
+      </PageBody>
+    </Page>
   );
 }
