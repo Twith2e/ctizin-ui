@@ -7,7 +7,7 @@ import { EntityCard, EntityLink, Eyebrow } from "@/components/entity";
 import { LabelsLegend } from "@/components/StatusBadge";
 import { Threads } from "@/components/Threads";
 import { TrailStop } from "@/components/Trail";
-import { Avatar, Card, Container, Note, Page, PageBody, PageHero, Section, Skeleton, Tag, Timeline, TimelineItem } from "@/components/ui";
+import { Avatar, Card, Container, Note, Page, PageBody, PageHero, PhotoCredit, Section, Skeleton, Tag, Timeline, TimelineItem } from "@/components/ui";
 import { neighbours, rivals, uniqueThreads, won, type Rival, type Thread } from "@/lib/connections";
 import { getElection, getElections, getProfile } from "@/lib/data";
 import { staticSlugs } from "@/lib/params";
@@ -75,8 +75,11 @@ async function Person({ params }: { params: PageProps<"/people/[slug]">["params"
         kind="person"
         eyebrow={now ? `Person · ${now.title} now` : "Person"}
         lead={
-          <span className="rounded-full p-1 ring-2 ring-spark/50">
-            <Avatar name={person.full_name} size="xl" />
+          <span className="flex flex-col items-center gap-2">
+            <span className="rounded-full p-1 ring-2 ring-spark/50">
+              <Avatar name={person.full_name} size="xl" photo={person.photo} />
+            </span>
+            {person.photo && <PhotoCredit photo={person.photo} className="max-w-48 text-center" />}
           </span>
         }
         title={person.full_name}

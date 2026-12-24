@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { type ReactNode, ViewTransition } from "react";
 import { Eyebrow, KindIcon, type Kind } from "./entity";
+import type { Photo } from "@/lib/types";
 
 // Layout and spacing. One scale for every page:
 // - Container: a 1200px column, 20px side padding on phones, 32px on tablets, 40px on desktop.
@@ -235,7 +236,22 @@ const AVATAR = {
   xl: "size-20 text-[28px] md:size-28 md:text-[38px]",
 };
 
-export function Avatar({ name, size = "lg" }: { name: string; size?: keyof typeof AVATAR }) {
+export function Avatar({ name, size = "lg", photo }: { name: string; size?: keyof typeof AVATAR; photo?: Photo }) {
+  if (photo) {
+    return (
+      // A plain <img>: the image stays on Wikimedia's servers and we skip the image optimiser's quota.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photo.url}
+        alt={`Photo of ${name}`}
+        title={`Photo: ${photo.credit}, ${licenseLabel(photo.license)}`}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className={`flex-none rounded-full border border-strong bg-tint object-cover object-top ${AVATAR[size]}`}
+      />
+    );
+  }
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -251,6 +267,50 @@ export function Avatar({ name, size = "lg" }: { name: string; size?: keyof typeo
     >
       {initials}
     </div>
+  );
+}
+
+const LICENSE_LABELS: Record<string, string> = {
+  "public-domain": "Public domain",
+  "cc0-1.0": "CC0 1.0",
+};
+
+/** "cc-by-sa-4.0" becomes "CC BY-SA 4.0". */
+export function licenseLabel(license: string) {
+  if (LICENSE_LABELS[license]) return LICENSE_LABELS[license];
+  const m = /^cc-(by(?:-sa)?)-(\d\.\d)$/.exec(license);
+  return m ? `CC ${m[1].toUpperCase()} ${m[2]}` : license;
+}
+
+/** One photo's credit, linked to the page that shows its licence. */
+export function PhotoCredit({ photo, className = "" }: { photo: Photo; className?: string }) {
+  return (
+    <span className={`text-[13px] text-muted ${className}`}>
+      Photo:{" "}
+      <a href={photo.source_url} rel="noopener noreferrer" target="_blank" className="underline">
+        {photo.credit}
+      </a>
+      , {licenseLabel(photo.license)}
+    </span>
+  );
+}
+
+/** The credits for every photo shown on a page, once each. Renders nothing when there are none. */
+export function PhotoCredits({ people }: { people: { slug: string; full_name: string; photo?: Photo }[] }) {
+  const seen = new Set<string>();
+  const shown = people.filter((p) => p.photo && !seen.has(p.slug) && seen.add(p.slug));
+  if (shown.length === 0) return null;
+  return (
+    <details className="rounded-xl border border-line p-3.5 text-[13px] text-muted">
+      <summary className="cursor-pointer font-bold">Photo credits ({shown.length})</summary>
+      <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+        {shown.map((p) => (
+          <li key={p.slug}>
+            {p.full_name}: <PhotoCredit photo={p.photo!} />
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

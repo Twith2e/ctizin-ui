@@ -25,6 +25,14 @@ export interface Citation {
   resolution?: string;
 }
 
+/** An openly licensed image we link to. Always shown with its credit. */
+export interface Photo {
+  url: string;
+  credit: string;
+  license: string; // e.g. "cc-by-sa-4.0", "cc0-1.0", "public-domain"
+  source_url: string; // the page that shows the licence
+}
+
 export interface Person {
   slug: string;
   full_name: string;
@@ -32,6 +40,7 @@ export interface Person {
   gender?: string;
   birth_date?: PartialDate;
   death_date?: PartialDate;
+  photo?: Photo;
 }
 
 export interface Party {

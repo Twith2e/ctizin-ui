@@ -8,7 +8,7 @@ import { EntityLink } from "@/components/entity";
 import { LabelsLegend } from "@/components/StatusBadge";
 import { Threads } from "@/components/Threads";
 import { TrailStop } from "@/components/Trail";
-import { Avatar, Card, Container, Note, Page, PageBody, PageHero, Section, Skeleton, Tag, type Stat } from "@/components/ui";
+import { Avatar, Card, Container, Note, Page, PageBody, PageHero, PhotoCredits, Section, Skeleton, Tag, type Stat } from "@/components/ui";
 import { cyclesOf, sameYear, termFrom, uniqueThreads, won, type Thread } from "@/lib/connections";
 import { getElection, getElections } from "@/lib/data";
 import { staticSlugs } from "@/lib/params";
@@ -109,6 +109,8 @@ async function Election({ params }: { params: PageProps<"/elections/[slug]">["pa
             ))}
           </Section>
         )}
+
+        <PhotoCredits people={[...candidates.map((c) => c.person), ...(produced ? [produced.person] : [])]} />
       </PageBody>
 
       <Threads threads={threadsFor(e, { prev, next, elsewhere, produced })} />
@@ -192,7 +194,7 @@ function WhatCameOfIt({ term }: { term: Term }) {
     <Section id="outcome" title="What came of it" hint="The term this election put in office.">
       <Card className="gap-2">
         <div className="flex items-center gap-3.5">
-          <Avatar name={term.person.full_name} size="sm" />
+          <Avatar name={term.person.full_name} size="sm" photo={term.person.photo} />
           <p className="m-0 text-lg">
             <EntityLink kind="person" slug={term.person.slug}>
               {term.person.full_name}
@@ -318,7 +320,7 @@ function ResultRow({ c, top, total }: { c: Candidacy; top: number; total: number
     <li>
       <Card className="gap-2.5">
         <div className="flex items-center gap-3.5">
-          <Avatar name={c.person.full_name} size="sm" />
+          <Avatar name={c.person.full_name} size="sm" photo={c.person.photo} />
           <div className="flex min-w-0 flex-1 flex-col">
             <Link href={`/people/${c.person.slug}`} className="flex min-h-11 items-center text-xl font-bold">
               {c.person.full_name}
@@ -361,7 +363,7 @@ function CandidateCard({ c }: { c: Candidacy }) {
   return (
     <Card className="gap-2.5">
       <div className="flex items-center gap-3.5">
-        <Avatar name={c.person.full_name} size="md" />
+        <Avatar name={c.person.full_name} size="md" photo={c.person.photo} />
         <div className="flex min-w-0 flex-col">
           <Link href={`/people/${c.person.slug}`} className="flex min-h-11 items-center text-xl font-bold">
             {c.person.full_name}

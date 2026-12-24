@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Term } from "@/lib/types";
 import { formatPartial, words } from "@/lib/format";
 import { Evidence } from "./Citations";
-import { Avatar, Card } from "./ui";
+import { Avatar, Card, PhotoCredit } from "./ui";
 
 /** One person's term in office. Safe to use from client components. */
 export function TermSummary({ term, showCitations = true }: { term: Term; showCitations?: boolean }) {
@@ -10,7 +10,7 @@ export function TermSummary({ term, showCitations = true }: { term: Term; showCi
   return (
     <Card>
       <div className="flex items-center gap-3.5">
-        <Avatar name={term.person.full_name} />
+        <Avatar name={term.person.full_name} photo={term.person.photo} />
         <div className="flex flex-col">
           <span className="text-[15px] text-muted">
             {term.title}
@@ -29,6 +29,7 @@ export function TermSummary({ term, showCitations = true }: { term: Term; showCi
         <Row k="Took office" v={words(term.how_selected)} />
         {term.how_ended && <Row k="Left office" v={words(term.how_ended)} />}
       </ul>
+      {term.person.photo && <PhotoCredit photo={term.person.photo} />}
       {term.election && (
         <Link href={`/elections/${term.election}`} className="flex min-h-11 items-center font-bold">
           See the election that decided it
