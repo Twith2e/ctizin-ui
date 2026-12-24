@@ -1,12 +1,14 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Evidence } from "@/components/Citations";
+import Link from "next/link";
+import { EntityCard, Eyebrow } from "@/components/entity";
 import { SearchBox } from "@/components/SearchBox";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermSummary } from "@/components/TermSummary";
-import { ButtonLink, Container, Hero, Note, Section, Skeleton, WakingNote } from "@/components/ui";
-import { getElection, getElections } from "@/lib/data";
+import { Arrow, ButtonLink, Card, Hero, Note, Page, PageBody, Section, Skeleton, WakingNote } from "@/components/ui";
+import { termFrom, uniqueThreads, won } from "@/lib/connections";
+import { getElection, getElections, getOffices } from "@/lib/data";
 import { daysUntil, formatDay } from "@/lib/format";
 import { getHolderToday } from "@/lib/live";
 
@@ -14,20 +16,22 @@ const OFFICE = "president-nigeria";
 
 export default function Home() {
   return (
-    <>
-      <Hero className="md:py-14">
-        <div className="grid items-center gap-8 md:grid-cols-[repeat(auto-fit,minmax(min(440px,100%),1fr))] md:gap-12">
-          <div className="flex flex-col gap-[18px] md:gap-[22px]">
-            <h1 className="m-0 text-4xl leading-[1.12] text-balance md:text-[56px] md:leading-[1.1]">
-              Nigerian politics, on the record.
-            </h1>
-            <p className="m-0 max-w-[520px] text-deepmuted md:text-xl">
-              Every office holder and election, with the source behind each fact and how sure we are of it.
+    <Page>
+      <Hero className="md:pb-16 md:pt-16">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:gap-16">
+          <div className="flex flex-col gap-5 md:gap-6">
+            <span className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.08em] text-spark">
+              <span aria-hidden className="size-2 rounded-full bg-spark" />
+              An independent archive
+            </span>
+            <h1 className="m-0 text-[40px] leading-[1.05] text-balance md:text-[64px]">Nigerian politics, on the record.</h1>
+            <p className="m-0 max-w-[34rem] text-deepmuted md:text-xl">
+              Every office holder and election, with the source behind each fact and how sure we are of it. Start
+              anywhere and follow the threads.
             </p>
-            <SearchBox dark />
-            <Suspense fallback={null}>
-              <Countdown />
-            </Suspense>
+            <div className="pt-1">
+              <SearchBox dark />
+            </div>
           </div>
           <Suspense fallback={null}>
             <NextVoteCard />
@@ -35,25 +39,96 @@ export default function Home() {
         </div>
       </Hero>
 
-      <Container>
-        <div className="flex flex-wrap items-start gap-x-8">
-          <Section title="Who is President today" hint="Looked up fresh on every visit" className="min-w-0 flex-[1_1_320px]">
+      <PageBody>
+        <Section title="Start a trail" hint="Pick a question. Every answer links to the next one.">
+          <Suspense fallback={<Skeleton lines={3} />}>
+            <Starters />
+          </Suspense>
+        </Section>
+
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-14">
+          <Section title="President today" hint="Looked up fresh on every visit.">
             <Suspense fallback={<Skeleton />}>
               <HolderToday />
             </Suspense>
-            <ButtonLink href={`/offices/${OFFICE}`}>Every president, and any date</ButtonLink>
-            <ButtonLink href="/offices">Governors, by state</ButtonLink>
+            <div className="flex flex-wrap gap-x-6">
+              <TextLink href={`/offices/${OFFICE}`}>Every president</TextLink>
+              <TextLink href="/offices">Governors, by state</TextLink>
+            </div>
           </Section>
 
-          <Section title="Elections on record" hint="Newest first" className="min-w-0 flex-[2_1_480px]">
+          <Section title="Elections on record" hint="Newest first.">
             <Suspense fallback={<Skeleton lines={4} />}>
               <RecentElections />
             </Suspense>
-            <ButtonLink href="/elections">Every election</ButtonLink>
+            <TextLink href="/elections">Every election</TextLink>
           </Section>
         </div>
-      </Container>
-    </>
+      </PageBody>
+    </Page>
+  );
+}
+
+function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="group inline-flex min-h-11 items-center gap-2 font-bold no-underline">
+      {children}
+      <span aria-hidden className="transition-transform group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0">
+        <Arrow />
+      </span>
+    </Link>
+  );
+}
+
+// ISR: built from cached reads, so it sits in the static shell.
+async function Starters() {
+  const [elections, offices] = await Promise.all([getElections(), getOffices()]);
+  const held = elections.filter((e) => e.election_status === "held");
+  const latestPres = held.find((e) => e.office.slug === OFFICE);
+  const latest = latestPres ? await getElection(latestPres.slug) : null;
+  const winner = latest?.candidacies?.find((c) => won(c.outcome));
+  const earliest = [...held].sort((a, b) => a.held_on.localeCompare(b.held_on))[0];
+  const firstTerm = earliest ? await termFrom(earliest) : null;
+  const states = offices.filter((o) => o.type.level === "state");
+
+  const threads = uniqueThreads(
+    [
+      latest && {
+        href: `/elections/${latest.slug}`,
+        kind: "election",
+        question: `How did the ${latest.cycle} presidential race end?`,
+        answer: winner ? `${winner.person.full_name} won with ${winner.party?.acronym ?? "no party recorded"}` : undefined,
+      },
+      winner && {
+        href: `/people/${winner.person.slug}`,
+        kind: "person",
+        question: `The road to Aso Rock: ${winner.person.full_name}`,
+        answer: "Every office held and every race run",
+      },
+      ...states.map((o) => ({
+        href: `/offices/${o.slug}`,
+        kind: "office" as const,
+        question: `Everyone who has governed ${o.place?.name?.replace(/ State$/, "") ?? o.name}`,
+        answer: o.name,
+      })),
+      earliest && {
+        href: `/elections/${earliest.slug}`,
+        kind: "election",
+        question: `Back to ${earliest.cycle}: the first vote on record`,
+        answer: firstTerm ? `${earliest.office.name}, won by ${firstTerm.person.full_name}` : earliest.office.name,
+      },
+    ],
+    6,
+  );
+  if (threads.length === 0) return <Note>Nothing published yet.</Note>;
+  return (
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4 p-0">
+      {threads.map((t) => (
+        <li key={t.href}>
+          <EntityCard kind={t.kind} href={t.href} title={t.question} meta={t.answer} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -65,39 +140,42 @@ async function nextScheduled() {
 }
 
 // SSR: reads the clock, so it renders per request inside its Suspense boundary.
-async function Countdown() {
-  const upcoming = await nextScheduled();
-  if (!upcoming) return null;
+async function DaysToVote({ iso }: { iso: string }) {
   await connection();
-  const days = daysUntil(upcoming.held_on);
+  const days = daysUntil(iso);
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <strong className="text-[88px] leading-none text-spark md:text-[140px]">{days}</strong>
-      <div className="flex flex-col">
-        <strong className="text-xl md:text-2xl">{days === 1 ? "day" : "days"} to the vote</strong>
-        <span className="text-deepmuted">
-          {upcoming.office.name} · {formatDay(upcoming.held_on)}
-        </span>
-      </div>
-    </div>
+    <>
+      <strong className="text-[88px] leading-[0.9] tracking-tight text-accent md:text-[112px]">{days}</strong>
+      <span className="text-xl font-bold">{days === 1 ? "day" : "days"} to the vote</span>
+    </>
   );
 }
 
-// ISR data: cached list, so this part stays in the static shell.
+// ISR data: cached list, so the card stays in the static shell; only the day count is per request.
 async function NextVoteCard() {
   const next = await nextScheduled();
   if (!next) return null;
   // The list leaves citations out; the single-election read has them.
   const upcoming = (await getElection(next.slug)) ?? next;
   return (
-    <div className="flex flex-col gap-3.5 rounded-[20px] border border-line bg-surface p-[18px] text-ink md:p-7">
-      <span className="text-[15px] text-muted">Coming up</span>
-      <strong className="text-xl">
-        {upcoming.office.name} {upcoming.cycle}
-      </strong>
+    <Card className="gap-4 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.6)] md:p-8">
+      <Eyebrow kind="election" className="text-muted">
+        Next vote
+      </Eyebrow>
+      <div className="flex flex-col gap-1">
+        <Suspense fallback={<strong className="text-[88px] leading-[0.9] text-accent md:text-[112px]">–</strong>}>
+          <DaysToVote iso={upcoming.held_on} />
+        </Suspense>
+      </div>
+      <div className="flex flex-col border-t border-line pt-4">
+        <strong className="text-xl">
+          {upcoming.office.name} {upcoming.cycle}
+        </strong>
+        <span className="text-muted">{formatDay(upcoming.held_on)}</span>
+      </div>
       <ButtonLink href={`/elections/${upcoming.slug}`}>See the candidates</ButtonLink>
       <Evidence status={upcoming.status} citations={upcoming.citations} />
-    </div>
+    </Card>
   );
 }
 
@@ -115,21 +193,17 @@ async function RecentElections() {
   const elections = (await getElections()).slice(0, 4);
   if (elections.length === 0) return <Note>No elections published yet.</Note>;
   return (
-    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4 p-0">
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-4 p-0">
       {elections.map((e) => (
         <li key={e.slug}>
-          <Link
+          <EntityCard
+            kind="election"
             href={`/elections/${e.slug}`}
-            className="flex h-full flex-col gap-2 rounded-[20px] border border-line bg-surface p-[18px] text-ink no-underline hover:border-strong"
+            title={`${e.office.name} ${e.cycle}`}
+            meta={`${formatDay(e.held_on)} · ${e.election_status === "scheduled" ? "not held yet" : e.election_status.replace(/_/g, " ")}`}
           >
-            <strong className="text-xl">
-              {e.office.name} {e.cycle}
-            </strong>
-            <span className="text-[15px] text-muted">
-              {formatDay(e.held_on)} · {e.election_status === "scheduled" ? "not held yet" : e.election_status.replace(/_/g, " ")}
-            </span>
             <StatusBadge status={e.status} />
-          </Link>
+          </EntityCard>
         </li>
       ))}
     </ul>

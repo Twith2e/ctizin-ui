@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { EntityCard, type Kind } from "@/components/entity";
+import { TrailStop } from "@/components/Trail";
 import { Suspense } from "react";
 import { SearchBox } from "@/components/SearchBox";
-import { Container, Hero, Note, Section, Skeleton, WakingNote } from "@/components/ui";
+import { Note, Page, PageBody, PageHero, Section, Skeleton, WakingNote } from "@/components/ui";
 import { formatDay } from "@/lib/format";
 import { ApiError } from "@/lib/api";
 import { search, searchable } from "@/lib/live";
@@ -15,12 +16,10 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
     <Suspense
       fallback={
         <>
-          <Hero>
-            <h1 className="m-0 text-4xl leading-[1.12] md:text-[48px]">Search</h1>
-          </Hero>
-          <Container className="pt-8">
+          <PageHero kind="search" title="Search" />
+          <PageBody>
             <Skeleton lines={4} />
-          </Container>
+          </PageBody>
         </>
       }
     >
@@ -43,12 +42,24 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   }
 
   return (
-    <>
-      <Hero>
-        <h1 className="m-0 mb-5 text-4xl leading-[1.12] md:text-[48px]">Search</h1>
+    <Page>
+      {q !== "" && <TrailStop href={`/search?${new URLSearchParams({ q })}`} label={`“${q}”`} kind="search" />}
+      <PageHero
+        kind="search"
+        title={q ? <>Results for “{q}”</> : "Search"}
+        stats={
+          results
+            ? [
+                { value: results.people.length, label: "People", href: results.people.length ? "#people" : undefined },
+                { value: results.offices.length, label: "Offices", href: results.offices.length ? "#offices" : undefined },
+                { value: results.elections.length, label: "Elections", href: results.elections.length ? "#elections" : undefined },
+              ]
+            : []
+        }
+      >
         <SearchBox defaultValue={q} dark />
-      </Hero>
-      <Container>
+      </PageHero>
+      <PageBody>
         {q === "" ? (
           <Section title="What are you looking for?">
             <Note>Type a name, an office or a year. Only records that have a supporting source are searched.</Note>
@@ -64,8 +75,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
         ) : (
           <Hits results={results} />
         )}
-      </Container>
-    </>
+      </PageBody>
+    </Page>
   );
 }
 
@@ -83,10 +94,10 @@ function Hits({ results }: { results: NonNullable<Awaited<ReturnType<typeof sear
   return (
     <>
       {people.length > 0 && (
-        <Section title="People">
+        <Section id="people" title="People">
           <List>
             {people.map((p) => (
-              <Item key={p.slug} href={`/people/${p.slug}`} title={p.full_name}>
+              <Item key={p.slug} kind="person" href={`/people/${p.slug}`} title={p.full_name}>
                 {p.matched_name ? `Also known as ${p.matched_name}` : null}
               </Item>
             ))}
@@ -94,10 +105,10 @@ function Hits({ results }: { results: NonNullable<Awaited<ReturnType<typeof sear
         </Section>
       )}
       {offices.length > 0 && (
-        <Section title="Offices">
+        <Section id="offices" title="Offices">
           <List>
             {offices.map((o) => (
-              <Item key={o.slug} href={`/offices/${o.slug}`} title={o.name}>
+              <Item key={o.slug} kind="office" href={`/offices/${o.slug}`} title={o.name}>
                 <span className="capitalize">{o.level} office</span>
               </Item>
             ))}
@@ -105,10 +116,10 @@ function Hits({ results }: { results: NonNullable<Awaited<ReturnType<typeof sear
         </Section>
       )}
       {elections.length > 0 && (
-        <Section title="Elections">
+        <Section id="elections" title="Elections">
           <List>
             {elections.map((e) => (
-              <Item key={e.slug} href={`/elections/${e.slug}`} title={`${e.office_name} ${e.cycle}`}>
+              <Item key={e.slug} kind="election" href={`/elections/${e.slug}`} title={`${e.office_name} ${e.cycle}`}>
                 {formatDay(e.held_on)}
                 {e.election_status === "scheduled" ? " · not held yet" : ""}
               </Item>
@@ -121,19 +132,13 @@ function Hits({ results }: { results: NonNullable<Awaited<ReturnType<typeof sear
 }
 
 function List({ children }: { children: React.ReactNode }) {
-  return <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4 p-0">{children}</ul>;
+  return <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4 p-0">{children}</ul>;
 }
 
-function Item({ href, title, children }: { href: string; title: string; children?: React.ReactNode }) {
+function Item({ kind, href, title, children }: { kind: Kind; href: string; title: string; children?: React.ReactNode }) {
   return (
     <li>
-      <Link
-        href={href}
-        className="flex h-full flex-col gap-1 rounded-[20px] border border-line bg-surface p-[18px] text-ink no-underline hover:border-strong"
-      >
-        <strong className="text-xl">{title}</strong>
-        {children && <span className="text-[15px] text-muted">{children}</span>}
-      </Link>
+      <EntityCard kind={kind} href={href} title={title} meta={children} />
     </li>
   );
 }

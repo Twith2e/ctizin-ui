@@ -4,12 +4,16 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Evidence, SourceDocuments } from "@/components/Citations";
+import { EntityLink } from "@/components/entity";
 import { LabelsLegend } from "@/components/StatusBadge";
-import { Avatar, Card, Container, Hero, Note, Section, Skeleton, Tag } from "@/components/ui";
+import { Threads } from "@/components/Threads";
+import { TrailStop } from "@/components/Trail";
+import { Avatar, Card, Container, Note, Page, PageBody, PageHero, Section, Skeleton, Tag, type Stat } from "@/components/ui";
+import { cyclesOf, sameYear, termFrom, uniqueThreads, won, type Thread } from "@/lib/connections";
 import { getElection, getElections } from "@/lib/data";
 import { staticSlugs } from "@/lib/params";
-import { daysUntil, formatDay, formatNumber, percent, words } from "@/lib/format";
-import type { Candidacy, Election as ElectionT } from "@/lib/types";
+import { daysUntil, formatDay, formatNumber, formatPartial, percent, words } from "@/lib/format";
+import type { Candidacy, Election as ElectionT, Term } from "@/lib/types";
 
 export function generateStaticParams() {
   return staticSlugs(async () => (await getElections()).map((e) => e.slug));
@@ -41,111 +45,235 @@ async function Election({ params }: { params: PageProps<"/elections/[slug]">["pa
   const e = await getElection(slug);
   if (!e) notFound();
 
-  const cycles = (await getElections()).filter((x) => x.office.slug === e.office.slug);
+  const [{ all: cycles, prev, next }, elsewhere, produced] = await Promise.all([cyclesOf(e), sameYear(e), termFrom(e)]);
   const candidates = e.candidacies ?? [];
   const held = e.election_status !== "scheduled";
+  const title = `${e.office.name} ${e.cycle}`;
 
   return (
-    <>
-      <Hero>
-        <div className="flex flex-wrap items-center gap-x-12 gap-y-6">
-          <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-2">
-            <Link href={`/offices/${e.office.slug}`} className="self-start text-deepmuted hover:text-ondeep">
-              {e.office.name}
-            </Link>
-            <h1 className="m-0 text-4xl leading-[1.12] md:text-[52px] md:leading-[1.1]">
-              {e.office.name} election {e.cycle}
-            </h1>
-            <span className="text-deepmuted md:text-xl">
-              {formatDay(e.held_on)} · {held ? words(e.election_status) : "not held yet"}
-            </span>
-          </div>
-          {cycles.length > 1 && (
-            <div className="w-full flex-[1_1_380px] md:max-w-[480px]">
-              <Card className="gap-1.5 text-ink">
-                <nav aria-label="Election year" className="grid grid-cols-3 gap-2">
-                  {cycles.slice(0, 6).map((c) => {
-                    const on = c.slug === e.slug;
-                    return (
-                      <Link
-                        key={c.slug}
-                        href={`/elections/${c.slug}`}
-                        aria-current={on ? "page" : undefined}
-                        className={`flex min-h-12 items-center justify-center rounded-full border-2 border-ink font-bold no-underline ${on ? "bg-ink text-bg underline underline-offset-4 hover:text-bg" : "text-ink hover:bg-tint"}`}
-                      >
-                        {c.cycle}
-                      </Link>
-                    );
-                  })}
-                </nav>
-                <Link href={`/offices/${e.office.slug}`} className="flex min-h-11 items-center font-bold">
-                  Every holder of this office
-                </Link>
-              </Card>
-            </div>
-          )}
-        </div>
-      </Hero>
+    <Page>
+      <TrailStop href={`/elections/${e.slug}`} label={title} kind="election" />
+      <PageHero
+        kind="election"
+        eyebrow={held ? `Election · ${words(e.election_status)}` : "Election · coming up"}
+        crumbs={[
+          { href: "/elections", label: "Elections" },
+          { href: `/offices/${e.office.slug}`, label: e.office.name },
+        ]}
+        title={`${e.office.name} election ${e.cycle}`}
+        sub={`${held ? "Held" : "To be held"} ${formatDay(e.held_on)}${e.office.place?.name ? ` · ${e.office.place.name}` : ""}`}
+        aside={cycles.length > 1 && <YearRail cycles={cycles} current={e.slug} prev={prev} next={next} />}
+        stats={heroStats(e)}
+        watermark={e.cycle}
+      />
 
-      <Container>
-        <div className="flex flex-wrap items-start gap-10">
-          <div className="flex min-w-0 flex-[999_1_600px] flex-col">
-            {!held && <NotHeldYet e={e} />}
-
-            {candidates.length === 0 ? (
-              <Section title="Candidates">
-                <Note>No candidates recorded yet.</Note>
-              </Section>
-            ) : held ? (
-              <Result e={e} candidates={candidates} />
-            ) : (
-              <Section title="Candidates" hint="Listed A to Z, no preference.">
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] items-start gap-4">
-                  {[...candidates]
-                    .sort((a, b) => a.person.sort_name.localeCompare(b.person.sort_name))
-                    .map((c) => (
-                      <CandidateCard key={c.slug} c={c} />
-                    ))}
-                </div>
-              </Section>
-            )}
-
-            {e.rulings && e.rulings.length > 0 && (
-              <Section title="Court rulings">
-                {e.rulings.map((r) => (
-                  <Card key={r.slug}>
-                    <strong className="text-xl">{r.court}</strong>
-                    <span className="text-[15px] text-muted">{formatDay(r.decided_on)}</span>
-                    <p className="m-0">{r.summary}</p>
-                    <Evidence status={r.status} citations={r.citations} />
-                  </Card>
-                ))}
-              </Section>
-            )}
-          </div>
-
-          <aside className="flex w-full flex-[1_1_280px] flex-col gap-5 pt-8 md:max-w-[360px] md:pt-14">
+      <PageBody
+        aside={
+          <>
             <SourceDocuments citations={e.citations} />
             <LabelsLegend />
-          </aside>
-        </div>
-      </Container>
-    </>
+          </>
+        }
+      >
+        {!held && <NotHeldYet e={e} />}
+
+        {candidates.length === 0 ? (
+          <Section id="candidates" title="Candidates">
+            <Note>No candidates recorded yet.</Note>
+          </Section>
+        ) : held ? (
+          <Result e={e} candidates={candidates} />
+        ) : (
+          <Section id="candidates" title="Candidates" hint="Listed A to Z, no preference.">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] items-start gap-4">
+              {[...candidates]
+                .sort((a, b) => a.person.sort_name.localeCompare(b.person.sort_name))
+                .map((c) => (
+                  <CandidateCard key={c.slug} c={c} />
+                ))}
+            </div>
+          </Section>
+        )}
+
+        {produced && <WhatCameOfIt term={produced} />}
+
+        {e.rulings && e.rulings.length > 0 && (
+          <Section id="rulings" title="Court rulings">
+            {e.rulings.map((r) => (
+              <Card key={r.slug}>
+                <strong className="text-xl">{r.court}</strong>
+                <span className="text-[15px] text-muted">{formatDay(r.decided_on)}</span>
+                <p className="m-0">{r.summary}</p>
+                <Evidence status={r.status} citations={r.citations} />
+              </Card>
+            ))}
+          </Section>
+        )}
+      </PageBody>
+
+      <Threads threads={threadsFor(e, { prev, next, elsewhere, produced })} />
+    </Page>
   );
+}
+
+/** The hero's numbers: who ran and, once held, how it went. */
+function heroStats(e: ElectionT): Stat[] {
+  const c = e.candidacies ?? [];
+  const ranked = [...c].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+  const total = e.valid_votes ?? c.reduce((n, x) => n + (x.votes ?? 0), 0);
+  const stats: Stat[] = [{ value: c.length, label: c.length === 1 ? "Candidate" : "Candidates", href: e.election_status === "scheduled" ? "#candidates" : "#result" }];
+  const [first, second] = ranked;
+  if (first?.votes != null && total > 0) {
+    stats.push({ value: percent(first.votes, total), label: "Winner's share", href: "#result" });
+    if (second?.votes != null) {
+      stats.push({ value: `${(((first.votes - second.votes) / total) * 100).toFixed(1)} pts`, label: "Margin", href: "#result" });
+    }
+  }
+  if (e.accredited != null && e.registered) stats.push({ value: percent(e.accredited, e.registered), label: "Turnout", href: "#turnout" });
+  return stats;
+}
+
+/** Hop between this office's races without leaving the hero. */
+function YearRail({ cycles, current, prev, next }: { cycles: ElectionT[]; current: string; prev?: ElectionT; next?: ElectionT }) {
+  const step = "flex size-11 flex-none items-center justify-center rounded-full border border-white/20 text-ondeep no-underline hover:border-spark hover:text-spark";
+  return (
+    <nav aria-label="Other years of this race" className="flex flex-col gap-2.5">
+      <span className="text-[13px] font-bold uppercase tracking-[0.08em] text-deepmuted">Other years</span>
+      <div className="flex items-center gap-2">
+        {prev ? (
+          <Link href={`/elections/${prev.slug}`} aria-label={`Previous: ${prev.cycle}`} className={step}>
+            <Chevron dir="left" />
+          </Link>
+        ) : (
+          <span aria-hidden className={`${step} opacity-30`}><Chevron dir="left" /></span>
+        )}
+        <ol className="trail-scroll m-0 flex min-w-0 flex-1 list-none gap-2 overflow-x-auto p-0 py-0.5 sm:flex-wrap sm:overflow-visible sm:[mask-image:none]">
+          {window6(cycles, current).map((c) => {
+            const on = c.slug === current;
+            return (
+              <li key={c.slug}>
+                <Link
+                  href={`/elections/${c.slug}`}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex h-11 min-w-[4.25rem] flex-none items-center justify-center rounded-full border px-3 font-bold no-underline ${
+                    on
+                      ? "border-spark bg-spark text-[#1b1200] hover:text-[#1b1200]"
+                      : `border-white/20 text-ondeep hover:border-spark hover:text-spark ${c.election_status === "scheduled" ? "border-dashed" : ""}`
+                  }`}
+                >
+                  {c.cycle}
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+        {next ? (
+          <Link href={`/elections/${next.slug}`} aria-label={`Next: ${next.cycle}`} className={step}>
+            <Chevron dir="right" />
+          </Link>
+        ) : (
+          <span aria-hidden className={`${step} opacity-30`}><Chevron dir="right" /></span>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d={dir === "left" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
+    </svg>
+  );
+}
+
+function WhatCameOfIt({ term }: { term: Term }) {
+  return (
+    <Section id="outcome" title="What came of it" hint="The term this election put in office.">
+      <Card className="gap-2">
+        <div className="flex items-center gap-3.5">
+          <Avatar name={term.person.full_name} size="sm" />
+          <p className="m-0 text-lg">
+            <EntityLink kind="person" slug={term.person.slug}>
+              {term.person.full_name}
+            </EntityLink>{" "}
+            took office as {term.title} on {formatPartial(term.start)}
+            {term.end ? ` and served until ${formatPartial(term.end)}` : " and is serving now"}
+            {term.how_ended ? ` (${words(term.how_ended)})` : ""}.
+          </p>
+        </div>
+        <Link href={`/offices/${term.office.slug}`} className="flex min-h-11 items-center font-bold">
+          Everyone who has held {term.office.name}
+        </Link>
+      </Card>
+    </Section>
+  );
+}
+
+function threadsFor(
+  e: ElectionT,
+  { prev, next, elsewhere, produced }: { prev?: ElectionT; next?: ElectionT; elsewhere: ElectionT[]; produced: Term | null },
+): Thread[] {
+  const ranked = [...(e.candidacies ?? [])].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+  const winner = ranked.find((c) => won(c.outcome));
+  const runnerUp = winner ? ranked.find((c) => c !== winner) : undefined;
+  const first = (name: string) => name.split(" ")[0];
+
+  return uniqueThreads([
+    winner && {
+      href: `/people/${winner.person.slug}`,
+      kind: "person",
+      question: `What did ${winner.person.full_name} do before ${e.cycle}?`,
+      answer: `Winner${winner.party ? `, ${winner.party.acronym}` : ""}`,
+    },
+    runnerUp && {
+      href: `/people/${runnerUp.person.slug}`,
+      kind: "person",
+      question: `What happened to ${runnerUp.person.full_name} after losing?`,
+      answer: `Runner-up${runnerUp.party ? `, ${runnerUp.party.acronym}` : ""}`,
+    },
+    prev && {
+      href: `/elections/${prev.slug}`,
+      kind: "election",
+      question: `Rewind to ${prev.cycle}: who was on the ballot then?`,
+      answer: `${prev.office.name} ${prev.cycle}`,
+    },
+    next && {
+      href: `/elections/${next.slug}`,
+      kind: "election",
+      question:
+        next.election_status === "scheduled"
+          ? `The next race: ${next.cycle}`
+          : `Fast-forward to ${next.cycle}: did ${produced ? first(produced.person.full_name) : "the winner"} hold on?`,
+      answer: `${next.office.name} ${next.cycle}`,
+    },
+    ...elsewhere.slice(0, 2).map(
+      (x): Thread => ({
+        href: `/elections/${x.slug}`,
+        kind: "election",
+        question: `Meanwhile in ${x.cycle}: ${x.office.name}`,
+        answer: x.office.place?.name ? `Same year, ${x.office.place.name}` : "Same year",
+      }),
+    ),
+    {
+      href: `/offices/${e.office.slug}`,
+      kind: "office",
+      question: `Every ${e.office.type.name.toLowerCase()} on record`,
+      answer: e.office.name,
+    },
+  ]);
 }
 
 function NotHeldYet({ e }: { e: ElectionT }) {
   return (
-    <div className="pt-8 md:pt-14">
-      <Card className="gap-2 md:p-6">
+    <Card className="gap-2">
         <Suspense fallback={<strong className="text-[64px] leading-none text-accent">–</strong>}>
           <DaysToGo iso={e.held_on} />
         </Suspense>
         <strong className="text-[22px]">days to go. Not held yet.</strong>
         <span>{formatDay(e.held_on)}. Votes, turnout and the winner will appear here with their documents.</span>
         <Evidence status={e.status} citations={e.citations} />
-      </Card>
-    </div>
+    </Card>
   );
 }
 
@@ -159,13 +287,13 @@ function Result({ e, candidates }: { e: ElectionT; candidates: Candidacy[] }) {
   const top = Math.max(1, ...candidates.map((c) => c.votes ?? 0));
   const total = e.valid_votes ?? candidates.reduce((n, c) => n + (c.votes ?? 0), 0);
   return (
-    <Section title="Result" hint="Ordered by votes, then A to Z.">
+    <Section id="result" title="Result" hint="Ordered by votes, then A to Z.">
       <ol className="m-0 flex list-none flex-col gap-3.5 p-0">
         {candidates.map((c) => (
           <ResultRow key={c.slug} c={c} top={top} total={total} />
         ))}
       </ol>
-      <Card className="gap-2">
+      <Card className="scroll-mt-36 gap-2" id="turnout">
         <strong>
           Turnout:{" "}
           {e.accredited != null && e.registered ? percent(e.accredited, e.registered) : "not recorded yet"}
@@ -192,12 +320,21 @@ function ResultRow({ c, top, total }: { c: Candidacy; top: number; total: number
         <div className="flex items-center gap-3.5">
           <Avatar name={c.person.full_name} size="sm" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <strong className="flex min-h-11 items-center text-xl">{c.person.full_name}</strong>
+            <Link href={`/people/${c.person.slug}`} className="flex min-h-11 items-center text-xl font-bold">
+              {c.person.full_name}
+            </Link>
             <span className="text-[15px] text-muted">
               {c.party?.acronym ?? "No party recorded"}
               {c.votes != null && ` · ${formatNumber(c.votes)} votes`}
             </span>
-            {c.running_mate && <span className="text-[15px] text-muted">Running mate: {c.running_mate.full_name}</span>}
+            {c.running_mate && (
+              <span className="text-[15px] text-muted">
+                Running mate:{" "}
+                <Link href={`/people/${c.running_mate.slug}`} className="font-bold">
+                  {c.running_mate.full_name}
+                </Link>
+              </span>
+            )}
           </div>
           {c.votes != null && total > 0 && <strong className="text-[28px]">{percent(c.votes, total)}</strong>}
         </div>
@@ -226,13 +363,28 @@ function CandidateCard({ c }: { c: Candidacy }) {
       <div className="flex items-center gap-3.5">
         <Avatar name={c.person.full_name} size="md" />
         <div className="flex min-w-0 flex-col">
-          <strong className="flex min-h-11 items-center text-xl">{c.person.full_name}</strong>
+          <Link href={`/people/${c.person.slug}`} className="flex min-h-11 items-center text-xl font-bold">
+            {c.person.full_name}
+          </Link>
           <span className="text-[15px] text-muted">{c.party?.acronym ?? "No party recorded"}</span>
         </div>
       </div>
-      <span>{c.running_mate?.full_name ?? "Not recorded yet"}</span>
+      {c.running_mate ? (
+        <Link href={`/people/${c.running_mate.slug}`} className="self-start font-bold">
+          {c.running_mate.full_name}
+        </Link>
+      ) : (
+        <span>Not recorded yet</span>
+      )}
       <span className="text-sm text-muted">Running mate</span>
       <Evidence status={c.status} citations={c.citations} />
     </Card>
   );
+}
+
+/** Up to six cycles around the current one, oldest first. */
+function window6(cycles: ElectionT[], current: string) {
+  const i = Math.max(0, cycles.findIndex((c) => c.slug === current));
+  const start = Math.max(0, Math.min(i - 2, cycles.length - 6));
+  return cycles.slice(start, start + 6);
 }

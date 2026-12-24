@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible } from "next/font/google";
+import { SiteHeader } from "@/components/SiteHeader";
 import Link from "next/link";
-import { Suspense } from "react";
-import { Links, NavLinks } from "@/components/NavLinks";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { Container } from "@/components/ui";
 import "./globals.css";
 
@@ -28,28 +26,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-dvh w-full flex-col bg-bg">
-        <header className="border-b border-line bg-surface">
-          <Container className="flex flex-wrap items-center gap-x-7 gap-y-2 py-2">
-            <Link
-              href="/"
-              className="flex min-h-12 items-center text-[22px] font-bold text-ink no-underline md:text-[26px]"
-            >
-              Civora
-            </Link>
-            <nav aria-label="Main" className="flex flex-wrap gap-x-6 gap-y-1">
-              <Suspense fallback={<Links />}>
-                <NavLinks />
-              </Suspense>
-            </nav>
-            <span className="flex-1" />
-            <ThemeToggle />
-          </Container>
-        </header>
-        <main className="flex-1 pb-14">{children}</main>
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
         <footer className="border-t border-line bg-surface">
-          <Container className="flex flex-col gap-x-10 gap-y-2 pb-10 pt-8 text-[15px] leading-normal text-muted md:flex-row md:flex-wrap">
-            <strong className="text-ink">Civora is an independent archive.</strong>
-            <span>It is not a government or INEC website and supports no party or candidate.</span>
+          <Container className="grid gap-8 py-10 text-[15px] leading-normal text-muted md:grid-cols-[minmax(0,1fr)_auto] md:py-12">
+            <div className="flex max-w-[56ch] flex-col gap-2">
+              <span className="flex items-center gap-2 text-lg font-bold text-ink">
+                <span aria-hidden className="size-2.5 rounded-full bg-spark" />
+                Civora
+              </span>
+              <span>
+                An independent archive of Nigerian politics. It is not a government or INEC website and supports no
+                party or candidate.
+              </span>
+              <span>Your trail stays in this tab and is never sent anywhere.</span>
+            </div>
+            <nav aria-label="Footer" className="flex gap-x-8 gap-y-2 md:flex-col md:items-end">
+              <Link href="/elections" className="font-bold">Elections</Link>
+              <Link href="/offices" className="font-bold">Offices</Link>
+              <Link href="/search" className="font-bold">Search</Link>
+            </nav>
           </Container>
         </footer>
       </body>
