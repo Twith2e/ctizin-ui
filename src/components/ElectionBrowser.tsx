@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Election } from "@/lib/types";
 import { formatDay } from "@/lib/format";
 import { groupByPlace } from "@/lib/group";
+import { FilterBar, Segmented, Select } from "./controls";
 import { EntityCard } from "./entity";
 import { StatusBadge } from "./StatusBadge";
 
@@ -32,43 +33,23 @@ export function ElectionBrowser({ elections }: { elections: Election[] }) {
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-line bg-surface p-2.5">
-        <div role="group" aria-label="Show" className="flex rounded-full bg-bg p-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              aria-pressed={filter === f.key}
-              onClick={() => setFilter(f.key)}
-              className="flex h-10 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent px-4 font-bold text-muted transition-colors hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_1px_3px_rgb(0_0_0/0.18),inset_0_0_0_1px_var(--line)]"
-            >
-              {f.label}
-              <span className="rounded-full bg-line px-2 text-[13px] leading-5 text-ink">{counts[f.key]}</span>
-            </button>
-          ))}
-        </div>
+      <FilterBar>
+        <Segmented
+          label="Show"
+          options={FILTERS.map((f) => ({ ...f, count: counts[f.key] }))}
+          value={filter}
+          onChange={setFilter}
+        />
         <span className="hidden flex-1 sm:block" />
-        <label className="flex flex-1 items-center gap-2.5 sm:flex-none">
-          <span className="text-[15px] font-bold text-muted">State</span>
-          <span className="relative flex flex-1 items-center sm:flex-none">
-            <select
-              value={place}
-              onChange={(e) => setPlace(e.target.value)}
-              className="h-11 w-full min-w-[12rem] cursor-pointer appearance-none rounded-full border border-line bg-bg pl-4 pr-10 font-bold text-ink transition-colors hover:border-strong focus-visible:border-accent"
-            >
-              <option value="">Everywhere</option>
-              {places.map((g) => (
-                <option key={g.slug} value={g.slug}>
-                  {g.title}
-                </option>
-              ))}
-            </select>
-            <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-4 text-muted">
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </span>
-        </label>
-      </div>
+        <Select label="State" value={place} onChange={setPlace}>
+          <option value="">Everywhere</option>
+          {places.map((g) => (
+            <option key={g.slug} value={g.slug}>
+              {g.title}
+            </option>
+          ))}
+        </Select>
+      </FilterBar>
       {groups.length === 0 && <p className="m-0 text-muted">Nothing matches.</p>}
       {groups.map((g) => (
         <section key={g.slug} aria-labelledby={`place-${g.slug}`} className="flex flex-col gap-4">
