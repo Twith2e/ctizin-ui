@@ -6,7 +6,7 @@ import { SearchBox } from "@/components/SearchBox";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermSummary } from "@/components/TermSummary";
 import { ButtonLink, Container, Hero, Note, Section, Skeleton, WakingNote } from "@/components/ui";
-import { getElections } from "@/lib/data";
+import { getElection, getElections } from "@/lib/data";
 import { daysUntil, formatDay } from "@/lib/format";
 import { getHolderToday } from "@/lib/live";
 
@@ -85,8 +85,10 @@ async function Countdown() {
 
 // ISR data: cached list, so this part stays in the static shell.
 async function NextVoteCard() {
-  const upcoming = await nextScheduled();
-  if (!upcoming) return null;
+  const next = await nextScheduled();
+  if (!next) return null;
+  // The list leaves citations out; the single-election read has them.
+  const upcoming = (await getElection(next.slug)) ?? next;
   return (
     <div className="flex flex-col gap-3.5 rounded-[20px] border border-line bg-surface p-[18px] text-ink md:p-7">
       <span className="text-[15px] text-muted">Coming up</span>
