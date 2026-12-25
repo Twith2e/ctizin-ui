@@ -151,3 +151,29 @@ export interface ApiEnvelope<T> {
   data?: T;
   error?: { code: string; message: string };
 }
+
+/** What still needs checking: counts by label, and the records a reader could help with. */
+export interface ReviewCount {
+  kind: "term" | "election" | "candidacy" | "court_ruling";
+  verified: number;
+  corroborated: number;
+  unverified: number;
+  disputed: number;
+}
+
+export interface ReviewItem {
+  kind: "term" | "election" | "court_ruling";
+  slug: string;
+  title: string;
+  subtitle: string;
+  status: "unverified" | "disputed";
+  /** Different non-reference publishers behind it. */
+  sources: number;
+  target: { kind: "person" | "election"; slug: string };
+}
+
+export interface Review {
+  counts: ReviewCount[];
+  items: ReviewItem[];
+  limit: number;
+}

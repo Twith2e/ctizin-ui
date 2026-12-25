@@ -47,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/search" className="font-bold">Search</Link>
               <Link href="/methodology">Methodology</Link>
               <Link href="/corrections">Corrections</Link>
+              <Link href="/verify">Help verify</Link>
               <Link href="/licensing">Licensing</Link>
             </nav>
           </Container>

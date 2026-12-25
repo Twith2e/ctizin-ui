@@ -33,6 +33,12 @@ export default function CorrectionsPage() {
         </ul>
       </ProseSection>
 
+      <ProseSection title="Looking for something to check?">
+        <p className="m-0">
+          The records that most need a second source or a better one are listed on <Link href="/verify">help us verify</Link>.
+        </p>
+      </ProseSection>
+
       <ProseSection title="What happens next">
         <ul>
           <li>

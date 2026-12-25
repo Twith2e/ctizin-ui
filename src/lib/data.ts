@@ -6,7 +6,7 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { apiGet } from "./api";
-import type { Election, Office, Profile, Term } from "./types";
+import type { Election, Office, Profile, Review, Term } from "./types";
 
 export async function getElections(): Promise<Election[]> {
   cacheLife("hours");
@@ -42,4 +42,10 @@ export async function getProfile(slug: string): Promise<Profile | null> {
   cacheLife("hours");
   cacheTag("people", `person:${slug}`);
   return apiGet<Profile>(`/people/${encodeURIComponent(slug)}`);
+}
+
+export async function getReview(): Promise<Review | null> {
+  cacheLife("hours");
+  cacheTag("review");
+  return apiGet<Review>("/review");
 }

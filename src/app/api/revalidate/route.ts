@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 //   curl -X POST $SITE/api/revalidate -H "x-revalidate-secret: $REVALIDATE_SECRET" \
 //        -H "content-type: application/json" -d '{"tags":["election:lagos-gov-2007"]}'
 // With no body every group below is refreshed.
-const ALL_TAGS = ["elections", "offices", "people"];
+const ALL_TAGS = ["elections", "offices", "people", "review"];
 const MAX_TAGS = 20;
 
 function authorised(req: Request): boolean {
