@@ -1,4 +1,5 @@
 import type { Status } from "@/lib/types";
+import Link from "next/link";
 import { Card } from "./ui";
 
 // Status is told apart by shape and icon as well as colour (Atlas design):
@@ -62,7 +63,9 @@ export function LabelsLegend() {
           </li>
         ))}
       </ul>
-      <span className="text-sm text-muted">Every label opens its source.</span>
+      <span className="text-sm text-muted">
+        Every label opens its source. <Link href="/methodology" className="underline">How labels are set</Link>
+      </span>
     </Card>
   );
 }
